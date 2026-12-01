@@ -180,7 +180,7 @@ symlink to AGENTS.md; here it is a regular file — on a sync conflict, keep thi
 Built 2026-11-18 (AA's decision: a version should mean someone added one on purpose).
 **Deployed 2026-11-18 20:26 UTC** (fork `06da446`, `AUTO_OCR_REPLACE: "true"` in the compose;
 rollback: drop the variable, or the image `:pre-replace-20261118` = `3ef5567` on the CT; compose
-backup `/root/compose.yaml.bak-pre-replace-20261118`). Not yet seen on a real scan in production. In the auto-OCR queue a new scan's searchable PDF
+backup `/root/compose.yaml.bak-pre-replace-20261118`). First real scan 2026-11-18 21:07 UTC: Scanner Pro scan 2272 was replaced by 2273 in 15 s. In the auto-OCR queue a new scan's searchable PDF
 replaces the document instead of becoming a version (`replace_scan.go`, tests
 `replace_scan_test.go` against a stateful fake paperless-ngx 3.4):
 
@@ -489,7 +489,7 @@ paperless-ngx, no container and no model (its header has the command; skipped un
   through `/api/update-documents`; LLM groups ran on local Ollama `qwen3:8b`. In production
   (2026-11-14, read-only): the inventory reads 1,199 documents in about 2 s, a merge preview works,
   and Gemini's duplicate groups matched the name rules (one pair). Writes are on since that day;
-  merges, deletes, matching fixes and splits have run in production. Two fill runs have (20 documents
+  merges, deletes, matching fixes and splits have run in production. By 2026-11-15 two fill runs had (20 documents
   each, Gemini); 13 documents of the second were applied, with one suggested tag left out: the first got about half its tag answers right and the wrong ones
   were on documents no tag fits, so production's tag prompt now says to answer NONE when none fits;
   the second, under that rule, got about two thirds right and still guessed a tag for some manuals,
