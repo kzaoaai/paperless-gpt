@@ -893,9 +893,15 @@ func (client *PaperlessClient) UpdateDocuments(ctx context.Context, documents []
 			// recorded as a dropped field for the fail tag. The fail tag stays
 			// reserved for fields paperless-ngx actually rejected.
 			normalizedCreatedDate := normalizeCreatedDate(suggestedCreatedDate)
-			if _, err := time.Parse("2006-01-02", normalizedCreatedDate); err == nil {
-				originalFields["created_date"] = document.OriginalDocument.CreatedDate
-				updatedFields["created_date"] = normalizedCreatedDate
+			if parsed, err := time.Parse("2006-01-02", normalizedCreatedDate); err == nil {
+				if createdDateInFuture(parsed, time.Now()) {
+					// Fork: a document cannot be created after today. The model
+					// turns "Benefits Guide 2027" into 2027-12-31 (docs 2287, 2288).
+					log.Warnf("Document %d: created_date %s is after today, skipping.", documentID, normalizedCreatedDate)
+				} else {
+					originalFields["created_date"] = document.OriginalDocument.CreatedDate
+					updatedFields["created_date"] = normalizedCreatedDate
+				}
 			} else {
 				log.Warnf("Document %d: created_date %q is not a valid calendar date, skipping. (%v)", documentID, suggestedCreatedDate, err)
 			}
@@ -2337,4 +2343,12 @@ func keptSystemTags(names []string) []string {
 		}
 	}
 	return kept
+}
+
+// createdDateInFuture reports whether a suggested created date (a calendar
+// day) lies after today. One day of slack covers the server's time zone being
+// behind the document's.
+func createdDateInFuture(day, now time.Time) bool {
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	return day.After(today.AddDate(0, 0, 1))
 }

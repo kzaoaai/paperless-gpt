@@ -46,6 +46,7 @@ type ProcessedDocument struct {
 	PDFAction        string // "none", "attached", "versioned", "replaced", "kept", "skipped", "failed" — what happened to the searchable PDF
 	PDFDetail        string // human-readable reason for "skipped"/"failed"
 	VersionAdded     bool   // paperless-ngx confirmed the searchable PDF as a new version of the document
+	PartialText      bool   // the page limit stopped OCR before the last page: Text covers only the first pages
 }
 
 // HOCRCapable defines an interface for OCR providers that can generate hOCR
@@ -447,6 +448,15 @@ func (app *App) ProcessDocumentOCR(ctx context.Context, documentID int, options 
 		ID:        documentID,
 		Text:      fullText,
 		PDFAction: "none",
+	}
+
+	// whole_pdf always reads every page; the other modes stop at the page limit.
+	if processMode != "whole_pdf" {
+		recognizedPages := len(ocrTexts)
+		if processMode != "pdf" {
+			recognizedPages = len(imagePaths)
+		}
+		processedDoc.PartialText = recognizedPages < totalPdfPages
 	}
 
 	if options.UploadPDF && !hasHOCR {

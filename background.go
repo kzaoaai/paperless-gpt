@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -473,10 +474,11 @@ func (app *App) runWorkflowDocumentOCR(ctx context.Context, document Document, w
 		docLogger.Warnf("Failed to prune OCR runs: %v", err)
 	}
 
+	content := ocrContent(processedDoc, document.Content, docLogger)
 	suggestion := DocumentSuggestion{
 		ID:               document.ID,
 		OriginalDocument: document,
-		SuggestedContent: processedDoc.Text,
+		SuggestedContent: content,
 		AddTags: func() []string {
 			if app.pdfOCRTagging {
 				return []string{app.pdfOCRCompleteTag}
@@ -493,7 +495,9 @@ func (app *App) runWorkflowDocumentOCR(ctx context.Context, document Document, w
 		var partial *PartialUpdateError
 		if errors.As(err, &partial) {
 			applyFailTagAfterPartialSuccess(ctx, app.Client, app.Database, partial.DocumentID, partial.DroppedFields)
-			document.Content = processedDoc.Text
+			if content != "" {
+				document.Content = content
+			}
 			return &document, nil
 		}
 		docLogger.Errorf("Update after workflow OCR failed: %v", err)
@@ -501,7 +505,9 @@ func (app *App) runWorkflowDocumentOCR(ctx context.Context, document Document, w
 		return nil, fmt.Errorf("document %d update after workflow OCR error: %w", document.ID, err)
 	}
 
-	document.Content = processedDoc.Text
+	if content != "" {
+		document.Content = content
+	}
 	if app.pdfOCRTagging && app.pdfOCRCompleteTag != "" && !slices.Contains(document.Tags, app.pdfOCRCompleteTag) {
 		document.Tags = append(document.Tags, app.pdfOCRCompleteTag)
 	}
@@ -687,7 +693,7 @@ func (app *App) processAutoOcrTagDocuments(ctx context.Context) (int, error) {
 		documentSuggestion := DocumentSuggestion{
 			ID:               document.ID,
 			OriginalDocument: document,
-			SuggestedContent: processedDoc.Text,
+			SuggestedContent: ocrContent(processedDoc, document.Content, docLogger),
 			RemoveTags:       []string{autoOcrTag},
 			// Add OCR complete tag if tagging is enabled and PDF wasn't uploaded (upload handles tagging)
 			AddTags: func() []string {
@@ -761,4 +767,20 @@ func (app *App) processAutoOcrTagDocuments(ctx context.Context) (int, error) {
 	}
 
 	return successCount, nil
+}
+
+// ocrContent is the content an OCR run writes to the document. When the page
+// limit (OCR_LIMIT_PAGES) stopped OCR before the last page, the recognized
+// text covers only the first pages, while the document's own text (paperless-
+// ngx's reading at consume) covers all of them: writing the partial text would
+// drop the later pages from content and search. So a partial run writes
+// nothing, unless the document has no text at all. "" leaves content as is.
+func ocrContent(doc *ProcessedDocument, current string, logger *logrus.Entry) string {
+	if doc.PartialText && strings.TrimSpace(current) != "" {
+		if logger != nil {
+			logger.Warn("OCR stopped at the page limit; the document keeps its own text for all pages")
+		}
+		return ""
+	}
+	return doc.Text
 }

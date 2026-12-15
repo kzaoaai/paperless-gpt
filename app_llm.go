@@ -517,6 +517,7 @@ func (app *App) getSuggestedCustomFields(ctx context.Context, doc Document, sele
 		"CreatedDate":     doc.CreatedDate,
 		"DocumentType":    doc.DocumentTypeName,
 		"CustomFieldsXML": customFieldsXML,
+		"Today":           getTodayDate(), // fork: lets the prompt refuse an Expiration Date already past
 	}
 
 	availableTokens, err := getAvailableTokensForContent(activeTmpl, templateData)
