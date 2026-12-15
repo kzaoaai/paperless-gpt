@@ -122,6 +122,11 @@ symlink to AGENTS.md; here it is a regular file — on a sync conflict, keep thi
     `main.go`, two `AUTO_OCR_REPLACE*` entries in `env_registry.go` and the README, and the
     `upload_mode` type and label in `web-app/src/components/ocr/api.ts`. Upstream edits to the
     auto-OCR loop will conflict here.
+  - A page-limited OCR run (`OCR_LIMIT_PAGES`) leaves the document's content alone: `ProcessedDocument.PartialText`
+    (`ocr.go`) and `ocrContent` (`background.go`), in the auto loop and the workflow path, unless the
+    document has no text. Before `617950b` the first 30 pages' text replaced every page's (docs 2034,
+    2295). `UpdateDocuments` drops a created date after tomorrow (`createdDateInFuture`), and the
+    custom-field template gets `Today`. Tests: `partial_ocr_test.go`.
   - The Tidy page (below) is fork-only and touches upstream files in exactly these places:
     `registerTidy(router, api, app)` in `main.go`, the `tidyApplyAliases` line in
     `UpdateDocuments` (`paperless.go`), two `TIDY_*` entries in `env_registry.go`, and the
@@ -253,7 +258,8 @@ stub answers in place of the LLM, on one local port: the way to try the page wit
 paperless-ngx, no container and no model (its header has the command; skipped unless
 `TIDY_DEMO_ADDR` is set).
 
-- **Read-only unless `TIDY_WRITES=true`.** :8080 has no login, and these are the first actions
+- **Read-only unless `TIDY_WRITES=true`.** :8080 has no login (production publishes it on 127.0.0.1 only and
+  serves it as `https://<host>:8080` through `tailscale serve`, since 2026-12-15), and these are the first actions
   here that delete things. `TIDY_VIEWER_USER` (default `mcp-reader`) is the user the
   "hidden from" finding and the grant-view fix are about.
   Correspondents and tags paperless-gpt creates while processing (`CreateOrGetCorrespondent`,
@@ -405,7 +411,7 @@ paperless-ngx, no container and no model (its header has the command; skipped un
     button: the dialog shows a script for the paperless-ngx shell (`tidyDateFixScript`: an ORM
     `update` of `added`, then `bulk_update_documents`, which refreshes the index and runs
     Document Updated workflows). The Copy button falls back to selecting the text, since the
-    clipboard API needs HTTPS and :8080 is plain HTTP.
+    clipboard API needs HTTPS (production is HTTPS through `tailscale serve` since 2026-12-15).
   - **Dated after they arrived** (`after_arrival`): the created date is two days or more after
     the day the document was added, taken in the offset `added` carries (the server's time
     zone). One day is what a time-zone difference explains. The dialog can set the created date
@@ -500,8 +506,12 @@ paperless-ngx, no container and no model (its header has the command; skipped un
 ### Open items
 
 - Production runs `06da446` (deployed 2026-11-18 20:26 UTC with `AUTO_OCR_REPLACE: "true"`: the
-  auto-OCR queue replaces new scans, above; rollback image `:pre-replace-20261118` on the CT, the
-  registry's `:3ef556755c53c3f4d0adf8d149bdc709713a4648`); earlier builds `3ef5567` (Tidy
+  auto-OCR queue replaces new scans, above). Since 2026-12-15 the compose pins it by full sha
+  (`:06da4463b83313f315175a1e865601be0f427553`), not `:latest`, so neither a push nor the image card
+  deploys; the CT keeps it also as `:rollback-06da446`. The older rollback tags named in this file and
+  on the homelable page are gone from the CT: pull `:<full sha>` from ghcr instead.
+  `617950b` (below) is pushed but was never built: GitHub refused the run ("Actions has been disabled
+  for this repository") on 2026-12-15 although the repo's Actions settings read enabled. Earlier: earlier builds `3ef5567` (Tidy
   waits for the task a paperless-ngx 3.5 bulk edit returns, and the API-key backend pins the Gemini
   API to v1beta), `ab91f69` (an over-long text custom field is cut to fit), `bf55da6` (the failure record, the failed-documents dialog and setting created dates), `ba87321` (the date checks' estimate for a gone source), `e2933e9` (the date
   checks), `cf4ebfa` (new correspondents and
