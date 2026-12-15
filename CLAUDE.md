@@ -28,9 +28,9 @@ symlink to AGENTS.md; here it is a regular file — on a sync conflict, keep thi
   recreate only this service with `docker compose -p <project> pull paperless-gpt` and
   `docker compose -p <project> up -d --no-deps paperless-gpt`. Never redeploy the whole stack
   for this: it also pulls paperless-ngx, which tracks a moving tag.
-- Production pins a full sha (Open items), so the image-update card no longer offers this
-  service's builds and the review below has nothing to bind to; it applies again only if the
-  compose goes back to `:latest`.
+- Production pins a full sha (Open items), so the image-update card should no longer offer this
+  service's builds and the review below should have nothing to bind to (inferred 2026-12-15, not
+  checked on the card); it applies again if the compose goes back to `:latest`.
 - After a push that builds an image, the pushing session records the review the image-update
   card needs, since it knows what changed: once the build is green, in the homelab-ops
   workspace run `bin/image-check.sh --updates` (only a full run refreshes the card), then
