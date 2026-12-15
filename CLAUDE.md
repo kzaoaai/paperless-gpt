@@ -511,13 +511,13 @@ paperless-ngx, no container and no model (its header has the command; skipped un
   deploys; the CT keeps it also as `:rollback-06da446`. The older rollback tags named in this file and
   on the homelable page are gone from the CT: pull `:<full sha>` from ghcr instead.
   `617950b` (below) is pushed but was never built: GitHub refused the run ("Actions has been disabled
-  for this repository") on 2026-12-15 although the repo's Actions settings read enabled. Earlier: earlier builds `3ef5567` (Tidy
+  for this repository") on 2026-12-15 although the repo's Actions settings read enabled. Earlier builds: `3ef5567` (Tidy
   waits for the task a paperless-ngx 3.5 bulk edit returns, and the API-key backend pins the Gemini
   API to v1beta), `ab91f69` (an over-long text custom field is cut to fit), `bf55da6` (the failure record, the failed-documents dialog and setting created dates), `ba87321` (the date checks' estimate for a gone source), `e2933e9` (the date
   checks), `cf4ebfa` (new correspondents and
   tags get the viewer's view grant), `f15b944` (Fill and Split show current titles), `7c49471`, `d352785`, `b12aebd`,
   `c34e365`, `62659dd`, `341b7f2`, `c846093`, `db9990f`,
-  `262c118`, `7ee17ad`, `20b4767`, `6c44ced`, `03162b2`, `59b98de`, `1d87a5a`), with
+  `262c118`, `7ee17ad`, `20b4767`, `6c44ced`, `03162b2`, `59b98de`, `1d87a5a`. Production has
   `TIDY_WRITES: "true"` in the compose since 2026-11-14. Splits,
   fills (five runs over the whole archive) and title re-checks (554 titles) have run in
   production and been applied. A database backup taken right before writes were enabled is on the CT; the homelable
