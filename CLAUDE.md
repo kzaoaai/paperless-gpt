@@ -28,6 +28,9 @@ symlink to AGENTS.md; here it is a regular file — on a sync conflict, keep thi
   recreate only this service with `docker compose -p <project> pull paperless-gpt` and
   `docker compose -p <project> up -d --no-deps paperless-gpt`. Never redeploy the whole stack
   for this: it also pulls paperless-ngx, which tracks a moving tag.
+- Production pins a full sha (Open items), so the image-update card no longer offers this
+  service's builds and the review below has nothing to bind to; it applies again only if the
+  compose goes back to `:latest`.
 - After a push that builds an image, the pushing session records the review the image-update
   card needs, since it knows what changed: once the build is green, in the homelab-ops
   workspace run `bin/image-check.sh --updates` (only a full run refreshes the card), then
@@ -505,13 +508,17 @@ paperless-ngx, no container and no model (its header has the command; skipped un
 
 ### Open items
 
-- Production runs `06da446` (deployed 2026-11-18 20:26 UTC with `AUTO_OCR_REPLACE: "true"`: the
-  auto-OCR queue replaces new scans, above). Since 2026-12-15 the compose pins it by full sha
-  (`:06da4463b83313f315175a1e865601be0f427553`), not `:latest`, so neither a push nor the image card
-  deploys; the CT keeps it also as `:rollback-06da446`. The older rollback tags named in this file and
-  on the homelable page are gone from the CT: pull `:<full sha>` from ghcr instead.
-  `617950b` (below) is pushed but was never built: GitHub refused the run ("Actions has been disabled
-  for this repository") on 2026-12-15 although the repo's Actions settings read enabled. Earlier builds: `3ef5567` (Tidy
+- Production runs `15ab41c` (= `617950b`, the page-limit and created-date fix, plus docs; deployed
+  2026-12-15 13:50 UTC). The compose pins it by full sha (`:15ab41cb931adb0dd961de06a18872ab1ed4f4fa`),
+  not `:latest`, since 2026-12-15, so neither a push nor the image card deploys: bump the sha in Komodo
+  and the host file by hand. Rollback: `06da446` (deployed 2026-11-18 20:26 UTC with
+  `AUTO_OCR_REPLACE: "true"`: the auto-OCR queue replaces new scans, above), kept on the CT as
+  `:rollback-06da446`. The older rollback tags named in this file and on the homelable page are gone
+  from the CT: pull `:<full sha>` from ghcr instead.
+  GitHub refused this fork's runs ("Actions has been disabled for this repository", HTTP 422) from
+  some time after 2026-11-18 until 2026-12-15, while Settings → Actions read enabled and the API said
+  `enabled: true`: GitHub had switched Actions off on the idle fork, and the switch back is a banner on
+  the repo's **Actions tab**, not the Settings page. Earlier builds: `3ef5567` (Tidy
   waits for the task a paperless-ngx 3.5 bulk edit returns, and the API-key backend pins the Gemini
   API to v1beta), `ab91f69` (an over-long text custom field is cut to fit), `bf55da6` (the failure record, the failed-documents dialog and setting created dates), `ba87321` (the date checks' estimate for a gone source), `e2933e9` (the date
   checks), `cf4ebfa` (new correspondents and
